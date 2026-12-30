@@ -12,6 +12,8 @@ Conventions
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 METRICS = ("cosine", "euclidean", "dot")
@@ -24,58 +26,51 @@ def higher_is_better(metric: str) -> bool:
     return metric != "euclidean"
 
 
-# --- Step 1: plain-loop reference versions -----------------------------------
-# Use ordinary Python loops and math.sqrt only. No NumPy operations.
-
-
 def dot_naive(a, b) -> float:
     """Sum of a[i] * b[i]."""
-    raise NotImplementedError("metrics.dot_naive")
+    return sum(float(x) * float(y) for x, y in zip(a, b, strict=True))
 
 
 def euclidean_naive(a, b) -> float:
     """Square root of the sum of (a[i] - b[i]) squared."""
-    raise NotImplementedError("metrics.euclidean_naive")
+    return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b, strict=True)))
 
 
 def cosine_naive(a, b) -> float:
     """dot(a, b) / (|a| * |b|), or 0.0 if either vector is all zeros."""
-    raise NotImplementedError("metrics.cosine_naive")
+    product = math.sqrt(dot_naive(a, a)) * math.sqrt(dot_naive(b, b))
+    return dot_naive(a, b) / product if product else 0.0
 
 
-# --- Step 2: vectorised versions ---------------------------------------------
-# Input:  queries (Q, D) and vectors (N, D). Output: scores (Q, N).
-# No Python loop over vectors, and no (Q, N, D) temporary array.
+def row_norms(rows: np.ndarray) -> np.ndarray:
+    """Length of each row."""
+    return np.sqrt(np.einsum("ij,ij->i", rows, rows))
 
 
-def dot_pairwise(queries: np.ndarray, vectors: np.ndarray) -> np.ndarray:
-    """Dot product of every query with every vector."""
-    raise NotImplementedError("metrics.dot_pairwise")
+def pairwise(
+    queries: np.ndarray, vectors: np.ndarray, metric: str, norms: np.ndarray | None = None
+) -> np.ndarray:
+    """Score queries (Q, D) against vectors (N, D). Returns shape (Q, N).
 
-
-def euclidean_pairwise(queries: np.ndarray, vectors: np.ndarray) -> np.ndarray:
-    """Euclidean distance from every query to every vector.
-
-    Hint: |q - v|^2 = |q|^2 + |v|^2 - 2 q.v
-    Watch out: rounding can make that slightly negative before the square root.
+    norms are the lengths of the vectors. Pass them when they are already
+    known, because recomputing them costs as much as the search itself.
     """
-    raise NotImplementedError("metrics.euclidean_pairwise")
-
-
-def cosine_pairwise(queries: np.ndarray, vectors: np.ndarray) -> np.ndarray:
-    """Cosine similarity of every query with every vector.
-
-    Hint: normalise the rows, then this is a dot product. Handle zero rows.
-    """
-    raise NotImplementedError("metrics.cosine_pairwise")
-
-
-def pairwise(queries: np.ndarray, vectors: np.ndarray, metric: str) -> np.ndarray:
-    """Dispatch to the vectorised version of the chosen metric."""
     higher_is_better(metric)  # raises ValueError on an unknown metric
-    functions = {
-        "dot": dot_pairwise,
-        "euclidean": euclidean_pairwise,
-        "cosine": cosine_pairwise,
-    }
-    return functions[metric](queries, vectors)
+    scores = queries @ vectors.T
+    if metric == "dot":
+        return scores
+
+    query_norms = row_norms(queries)[:, None]
+    if norms is None:
+        norms = row_norms(vectors)
+    if metric == "cosine":
+        # A zero vector has dot product 0, so dividing by 1 gives the 0 we want.
+        scores /= np.where(query_norms == 0, 1, query_norms)
+        scores /= np.where(norms == 0, 1, norms)
+        return scores
+
+    # |q - v|^2 = |q|^2 + |v|^2 - 2 q.v, which rounding can push below zero.
+    scores *= -2
+    scores += query_norms**2
+    scores += norms**2
+    return np.sqrt(np.maximum(scores, 0, out=scores), out=scores)

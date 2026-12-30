@@ -1,0 +1,123 @@
+{
+  "environment": {
+    "python": "3.11.9",
+    "numpy": "2.3.5",
+    "system": "Windows 10",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "logical_cpus": 12
+  },
+  "settings": {
+    "seed": 0,
+    "queries": 200
+  },
+  "results": [
+    {
+      "vectors": 1000,
+      "dim": 128,
+      "metric": "cosine",
+      "k": 10,
+      "mean_ms": 0.0611,
+      "median_ms": 0.0567,
+      "p95_ms": 0.078,
+      "batch_queries_per_second": 49710.4,
+      "insert_seconds": 0.0003,
+      "vector_memory_mb": 0.51
+    },
+    {
+      "vectors": 1000,
+      "dim": 128,
+      "metric": "euclidean",
+      "k": 10,
+      "mean_ms": 0.0827,
+      "median_ms": 0.0777,
+      "p95_ms": 0.1074,
+      "batch_queries_per_second": 32846.7,
+      "insert_seconds": 0.0003,
+      "vector_memory_mb": 0.51
+    },
+    {
+      "vectors": 1000,
+      "dim": 128,
+      "metric": "dot",
+      "k": 10,
+      "mean_ms": 0.0518,
+      "median_ms": 0.0517,
+      "p95_ms": 0.0651,
+      "batch_queries_per_second": 36952.2,
+      "insert_seconds": 0.0003,
+      "vector_memory_mb": 0.51
+    },
+    {
+      "vectors": 10000,
+      "dim": 128,
+      "metric": "cosine",
+      "k": 10,
+      "mean_ms": 0.3325,
+      "median_ms": 0.2823,
+      "p95_ms": 0.6051,
+      "batch_queries_per_second": 10800.8,
+      "insert_seconds": 0.0066,
+      "vector_memory_mb": 5.12
+    },
+    {
+      "vectors": 10000,
+      "dim": 128,
+      "metric": "euclidean",
+      "k": 10,
+      "mean_ms": 0.6907,
+      "median_ms": 0.6654,
+      "p95_ms": 0.9808,
+      "batch_queries_per_second": 10086.0,
+      "insert_seconds": 0.0066,
+      "vector_memory_mb": 5.12
+    },
+    {
+      "vectors": 10000,
+      "dim": 128,
+      "metric": "dot",
+      "k": 10,
+      "mean_ms": 0.5401,
+      "median_ms": 0.5261,
+      "p95_ms": 0.6754,
+      "batch_queries_per_second": 12435.8,
+      "insert_seconds": 0.0066,
+      "vector_memory_mb": 5.12
+    },
+    {
+      "vectors": 100000,
+      "dim": 128,
+      "metric": "cosine",
+      "k": 10,
+      "mean_ms": 6.5578,
+      "median_ms": 6.5966,
+      "p95_ms": 7.8762,
+      "batch_queries_per_second": 1140.0,
+      "insert_seconds": 0.055,
+      "vector_memory_mb": 51.2
+    },
+    {
+      "vectors": 100000,
+      "dim": 128,
+      "metric": "euclidean",
+      "k": 10,
+      "mean_ms": 5.8369,
+      "median_ms": 5.828,
+      "p95_ms": 6.8815,
+      "batch_queries_per_second": 927.5,
+      "insert_seconds": 0.055,
+      "vector_memory_mb": 51.2
+    },
+    {
+      "vectors": 100000,
+      "dim": 128,
+      "metric": "dot",
+      "k": 10,
+      "mean_ms": 5.8543,
+      "median_ms": 5.9046,
+      "p95_ms": 6.6877,
+      "batch_queries_per_second": 1249.7,
+      "insert_seconds": 0.055,
+      "vector_memory_mb": 51.2
+    }
+  ]
+}

@@ -20,6 +20,38 @@ from benchmarks.datasets import clustered  # noqa: E402
 from vectorforge import METRICS, BruteForceIndex, VectorStore  # noqa: E402
 
 
+def query_latencies(index, queries: np.ndarray, k: int, repeats: int = 3) -> np.ndarray:
+    """Milliseconds for each query, sent one at a time. Median of several passes."""
+    passes = np.empty((repeats, len(queries)))
+    for times in passes:
+        for i, query in enumerate(queries):
+            start = time.perf_counter()
+            index.search(query, k=k)
+            times[i] = (time.perf_counter() - start) * 1000
+    return np.median(passes, axis=0)
+
+
+def environment() -> dict:
+    return {
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "system": f"{platform.system()} {platform.release()}",
+        "processor": platform.processor(),
+        "logical_cpus": os.cpu_count(),
+    }
+
+
+def write_results(rows: list[dict], settings: dict, path: Path) -> None:
+    """Write path.csv, and path.json with the machine and settings added."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_suffix(".csv"), "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    report = {"environment": environment(), "settings": settings, "results": rows}
+    path.with_suffix(".json").write_text(json.dumps(report, indent=2))
+
+
 def measure(count: int, dim: int, query_count: int, k: int, seed: int) -> list[dict]:
     vectors, queries = clustered(count, query_count, dim=dim, seed=seed)
     start = time.perf_counter()
@@ -32,11 +64,7 @@ def measure(count: int, dim: int, query_count: int, k: int, seed: int) -> list[d
         index = BruteForceIndex(store, metric=metric)
         index.search(queries[:5], k=k)  # warm-up, not timed
 
-        latencies = []
-        for query in queries:
-            start = time.perf_counter()
-            index.search(query, k=k)
-            latencies.append((time.perf_counter() - start) * 1000)
+        latencies = query_latencies(index, queries, k)
 
         start = time.perf_counter()
         index.search(queries, k=k)
@@ -103,22 +131,8 @@ def main() -> None:
         for row in rows[-len(METRICS) :]:
             print(f"{count:>8} {row['metric']:<10} median {row['median_ms']:.3f} ms")
 
-    args.output.mkdir(parents=True, exist_ok=True)
-    with open(args.output / "baseline.csv", "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    environment = {
-        "python": platform.python_version(),
-        "numpy": np.__version__,
-        "system": f"{platform.system()} {platform.release()}",
-        "processor": platform.processor(),
-        "logical_cpus": os.cpu_count(),
-        "seed": args.seed,
-        "queries": args.queries,
-    }
-    (args.output / "baseline.json").write_text(
-        json.dumps({"environment": environment, "results": rows}, indent=2)
+    write_results(
+        rows, {"seed": args.seed, "queries": args.queries}, args.output / "baseline"
     )
     plot(rows, args.output / "baseline.png")
     print(f"Wrote results to {args.output}")
