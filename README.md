@@ -101,5 +101,4 @@ The benchmarks cover 1,000, 10,000 and 100,000 vectors and write to `results/`.
 
 ## Use of AI tools
 
-Claude Code wrote the code, tests, benchmarks and documentation for Weeks 1 and 2, under the
-author's direction.
+AI (Claude Code) was used to write the code.
